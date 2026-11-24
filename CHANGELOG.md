@@ -1,5 +1,28 @@
 # Changelog
 
+## 1.11.0 — 2026-11-24
+
+- **SKILL.md fits the read limits of Codex and Opencode.** It was 58,824
+  bytes. Codex keeps only the start and the end of a shell read over about
+  40,000 bytes, and Opencode cuts tool output at 51,200 bytes, so the middle
+  of the method never reached the model there. Found by NVIDIA
+  SkillEvaluator 1.2.0 (`harness-check`). SKILL.md is now under 40,000 bytes.
+- Procedures that one step or one mode needs moved, unchanged, to five new
+  files in `references/`. Each is named in a new "Method" table of the index
+  and in the step that reads it: `model-check.md` (Step 0), `modes.md` (scope
+  above 500 files, diff mode, parts mode, merging two reports),
+  `scanner-rules.md` (Step 3), `quick-patterns.md` (Step 4) and
+  `report-format.md` (posture score, report template, report file name;
+  Step 7).
+- The rules that hold for the whole review stay in SKILL.md: configuration
+  files are read by key, raw secret-scanner output is never read, and web
+  search queries name only public things. So does every section the Step 5
+  `awk` cuts for the refuters; their brief is byte-identical to 1.10.9.
+- Tried in two live Claude Code reviews: the model opened `model-check.md`,
+  `scanner-rules.md` and `report-format.md` at their steps and passed
+  `quick-patterns.md` to the hunting subagent. Diff mode and parts mode, and
+  so `modes.md`, were not part of those runs.
+
 ## 1.10.9 — 2026-11-17
 
 - `.gitignore` carries the canonical ai-gitignore block (AI-assistant

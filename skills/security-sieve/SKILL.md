@@ -1,7 +1,7 @@
 ---
 name: security-sieve
 description: Security review that reports only exploitable findings — every candidate goes through a separate refutation pass before it is reported. Covers code, a diff or a branch, threat models and CVE triage, infrastructure (Docker, Kubernetes and Helm, Terraform, CI/CD pipelines, cloud IAM) and code that drives AI agents (tools, MCP servers, skills, hooks). Use when asked to "security review", "find vulnerabilities", "audit security", "review this branch/PR for security", "threat model", "is this CVE exploitable", "audit IAM", "review this MCP server".
-version: "1.10.9"
+version: "1.11.0"
 allowed-tools: Read Grep Glob Bash Agent
 license: LICENSE
 ---
@@ -316,7 +316,8 @@ sensitive" is a query; a line from `Program.cs` is not.
 
 For each place that looks wrong, write down a candidate: location, vulnerability
 class, the source of the input, the sink, and what you believe an attacker
-gains. Do not judge yet; collect.
+gains. Do not judge yet; collect. Read `quick-patterns.md` first: the sinks
+that are usually Critical or High when the input is attacker-controlled.
 
 **Where objects have owners — users, organisations, tenants — take an
 authorisation inventory before reading code at random.** List every entry
