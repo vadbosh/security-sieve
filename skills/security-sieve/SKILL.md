@@ -91,19 +91,9 @@ running this skill on 5.5: the attack-tracing content trips 5.5's safeguards,
 so the strongest model is exactly the one most likely to fall back to a weaker
 one partway. Do not trust the name in the flow.
 
-Check the session transcript (`~/.claude/projects/<cwd-slug>/<session-id>.jsonl`)
-for it: `rg -o '"model":"claude-[^"]*"' "<file>" | sort -u` lists the distinct
-ids, and `rg -c '"subtype":"model_refusal_fallback"' "<file>"` shows whether
-a fallback fired. Match the field, not the bare word: a session that talks
-about the fallback mentions it in its own messages, and a bare-word count read
-24 where one event had fired. More than one id means part of the work ran on
-each; the report's Model
-field says so and names which id the findings and the refuters actually ran
-on. The operator can edit the flagged turn and retry on Opus 5.5, or accept
-the weaker model — either way the report records the fallback. Cannot read the
-transcript — say which id the system prompt reports now and that an earlier
-part may have run on another; never write "not certain" when a transcript
-could have settled it.
+**Check from the transcript whether a fallback fired** — the commands for
+Claude Code and Codex, how to read them, and what the report's Model field
+then says are in `model-check.md`. Read it now.
 
 **To make the fallback less likely, keep the attack-tracing content off the
 main thread.** The flag fires on the session that writes exploit prose, and in
@@ -116,16 +106,6 @@ kept clear of that content, is less likely to be dropped for the whole review.
 This lever is not available everywhere: the subagent `model` override is only
 honoured in Claude Code (dropped for Codex and Opencode), and the
 `model_refusal_fallback` event is specific to the Claude Code harness.
-
-**Codex switches models too, and records it.** OpenAI's "Trusted Access for
-Cyber" can route a request to another, weaker model mid-session (the Codex
-interface says so on that turn). Codex writes the model of every turn into
-its session log, `~/.codex/sessions/<YYYY>/<MM>/<DD>/rollout-*.jsonl`, as
-the `model` field of each `turn_context` record:
-`rg -o '"model":"[^"]*"' "<file>" | sort | uniq -c`. More than one id means
-part of the review ran on each — report it the same way. Opencode: not
-checked; name the model the host reports and say a mid-run change was not
-confirmed.
 
 **Count the source files before asking**, in code mode on a repository or a
 directory, with the script that ships with this skill. Tests, vendored and
@@ -142,38 +122,8 @@ when it was measured. Say all of them, in the session's
 language, before the questions — not only the file count: two Codex runs out
 of three cut the text to that and left the reader nothing to decide by.
 
-The scope options, recommended first:
-
-| Option | What it means |
-|--------|---------------|
-| In parts, with a map | every module gets its own pass; see "Parts mode" below |
-| Selected modules | the user picks from the largest ones — list them by file count |
-| Whole repository at once | one pass; the model chooses what to read |
-| Only the branch's changes | diff mode |
-
-**For important code, advise two separate reviews**, after the options and
-in words a person who has not read this skill understands — advice, not an
-option. In English:
-
-```
-For important code: run two separate reviews of the same repository, one
-"whole repository at once" and one "in parts", then ask to merge the two
-reports. On 3888 Java files they confirmed 17 and 16 vulnerabilities, about
-25 different ones together, for 60 minutes and USD 99. Each found holes the
-other missed.
-```
-
-Do not run both in one review. Tried on the same code, one run
-doing both cost USD 80 and confirmed 6: the two searches found more
-candidates than one session could refute, and 20 were left unverified —
-among them injections the separate runs had confirmed.
-
-For the second option, list the modules `modules.sh` printed, largest first,
-as they are; a build's own modules (`pom.xml`, `build.gradle`, `*.csproj`,
-`package.json`, `go.mod` directories) may name them better. Never offer a
-group of more than 500 files: a prose rule gave "src 3599" and "server 3473",
-which narrow nothing. At 500 files or below, ask no scope question: a review
-of that size reads most of the code anyway.
+The scope options, the advice for important code and how to list the
+modules are in `modes.md`. Read its first section before asking.
 
 Then, before Step 1, ask the user three things — four with the scope —
 **in one dialog**, with the
@@ -196,7 +146,7 @@ For example: "1 3 1".
 
 With the scope question, the list gets a fourth line —
 `4. Scope: 1) in parts, with a map  2) selected modules  3) whole repository at once  4) branch changes only`,
-followed by the advice for important code (above) on lines of its own
+followed by the advice for important code (from `modes.md`) on lines of its own
 — and the example becomes four digits.
 
 The questions and their options:
@@ -229,117 +179,19 @@ The questions and their options:
   in `writable_roots` under `[sandbox_workspace_write]` in
   `~/.codex/config.toml`. Finding out after the review costs the user the
   choice.
-- **Never overwrite a report.** Several reviews can run at once — parallel
-  subagents, a second run on the same repository the same day. Before writing,
-  check whether the file exists, and if it does, choose a name that tells the
-  reports apart: the scope (`-diff`, `-api`, `-terraform`), the time
-  (`-1645`), or a number (`-2`). Pick what a reader of the directory would
-  understand; say the final path in the chat. Decide the name with this
-  command, in the same call that writes the file — a rule in prose was
-  skipped, and a 36 KB report was replaced by a 7 KB one:
+- **Never overwrite a report** — choose the file name with the command in
+  `report-format.md`, in the same call that writes the file.
 
-  ```bash
-  f="$HOME/security-reviews/<repo>-$(date +%F).md"     # the path chosen in Step 0
-  b="${f%.*}"; e="${f##*.}"; n=2
-  while [ -e "$f" ]; do f="$b-$n.$e"; n=$((n+1)); done
-  echo "$f"                                             # write here, then chmod 600
-  ```
-
-  A name the scope already tells apart (`-diff`) still goes through the loop.
-
-**Diff mode.** Find the base, then read every change against it:
-
-```bash
-base=""
-for ref in origin/HEAD origin/main origin/master main master trunk develop; do
-    git rev-parse -q --verify "$ref" >/dev/null || continue
-    base=$(git merge-base HEAD "$ref") && [ "$base" != "$(git rev-parse HEAD)" ] && break
-    base=""
-done
-echo "base=${base:-NONE}"
-git log --oneline "$base"..HEAD                 # what the branch is
-git diff --name-only "$base"...HEAD             # committed changes
-git diff HEAD --name-only                       # changed, not committed yet
-git ls-files --others --exclude-standard        # new files, not tracked yet
-```
-
-- `base=NONE` — no default branch was found, or HEAD **is** the default
-  branch. Do not run the range commands: with an empty base they print
-  nothing and exit 0, which looks like an empty diff. Ask the user for the
-  base, or switch to code mode if they meant the current tree.
-- All four lists empty — there is nothing to review in diff mode. Say so and
-  offer code mode.
-- Untracked files are new code: read them in full.
-
-Report only what the change **introduces or makes reachable**: a new sink, a
-removed check, a widened permission, a new route to old vulnerable code. An old
-vulnerability the diff does not touch goes under "Outside the diff" at the end
-of the report, one line each, and never counts toward the score.
+**Diff mode.** Follow `modes.md`, section "Diff mode": how to find
+the base, the four lists to read, and what the report counts.
 
 **Code mode.** List the entry points first — routes, handlers, CLI arguments,
 message consumers, file and network readers. Read outward from them; a sink
 nothing reaches is not a finding.
 
-**Parts mode** — code mode for a large repository, when the user chose it in
-Step 0. Cutting the code into pieces loses exactly what crosses them: a
-module that calls another's service trusting it to check, data one module
-writes and another renders. So the parts share a map, and the seams get a
-pass of their own.
-
-1. **Map, once, for the whole repository, without reading logic.** Write it
-   to `<scratch>/map.md`: the modules (build modules, else top-level
-   packages or directories) with their entry points; the **trust nodes**
-   every module depends on — the authentication filter, where the caller's
-   identity comes from, base controllers, shared permission checks, the
-   shared data-access layer (the language guide says where to look); and
-   which module calls which. Read the trust nodes in full: they belong to
-   every part. **Run the language guide's grep patterns here, over the whole
-   repository**, and put the hits in the map by module: sinks are not a
-   part of their own. A run on 3607 Java files gave the sink sweep to a fifth
-   part; it was stopped after SQL, and the review missed the remote code
-   execution a single pass had found through one of those patterns.
-2. **One part per module**, a subagent each where the assistant has them
-   (in Claude Code with `model` set to the session's model, as in Step 5),
-   one after another where it does not. Each part gets the map and its own
-   files, runs Steps 2 and 4 on them, and returns candidates plus the list
-   of files it read. Candidates, not findings: refutation stays in Step 5.
-3. **Seams.** One pass over the borders from the map: calls into another
-   module's services that skip its controller's checks, data written in one
-   module and read or rendered in another (stored XSS, second-order SQL),
-   message consumers that trust what another module produced.
-4. **Then Steps 3, 5, 6 and 7 as usual**: scanners once for the whole
-   repository, candidates refuted one by one, variants searched across
-   the whole repository — a hole found in one part is looked for in all of
-   them — and one report.
-
-Rules learned on that run (five parts, about 45 candidates):
-
-- **A refutation budget.** Merge duplicate candidates, order them by what an
-  attacker gains and how little the attacker needs, and refute the strongest
-  12. The rest go into the report under "Unverified candidates", one line
-  each. Refuting all 45 is about nine waves of refuters; the 12 took eleven
-  minutes.
-- **Never stop to ask in a run nobody answers.** The run above ended its
-  turn with three options and no report. Apply the budget and write the
-  report; say in its first line what was decided without the user.
-- **A part can be stopped early** — the model provider's safety system cut
-  three of five parts short there. Do not re-run it in the same session.
-  Name what it did not reach under "Not covered", and offer the user a
-  separate run of that module.
-
-**Merging two reports** — when the user asks to combine two finished
-reviews of the same code, typically the one-pass and the parts review
-advised in Step 0. This is not a review: read the two report files, run no
-scanner, refute nothing new.
-
-1. One finding per location and class. Where both reports have it, keep the
-   higher refutation score and the clearer scenario.
-2. Each finding gets a **Found by** line: which review, or both.
-3. A candidate unverified in one report and confirmed in the other is a
-   finding; unverified in both, it stays unverified.
-4. Coverage is the union; "Not covered" lists only what neither reached. The
-   summary names both source reports and what each cost.
-5. Write the merged report under a new name; never overwrite either source.
+**Parts mode** — code mode for a large repository, when the user chose it
+in Step 0 — and **merging two reports**: follow `modes.md`, section
+"Parts mode and merging two reports".
 
 The report says what was covered: a **Coverage** line in the summary with
 the modules reviewed, the ones left out and why, and a "Not covered"
@@ -428,37 +280,12 @@ cannot see which scanners ran. The lines below it are for you:
   these tools; `log-errors` above 0 means the run failed: name it as failed.
 - `skip <name>: jq not installed` — its output would carry values or source.
 
-**Run it in the background where the assistant can.** It needs no input from
-the review, and the model reads code meanwhile. In Claude Code start it right
-after Step 0 with `run_in_background`, go on with Steps 1, 2 and 4, and read
-its output when it finishes. Where there is no background run (Codex,
-Opencode), run it here. Measured on a .NET repository of 1890 commits: 61 s of
-scanners, hidden behind the hunt.
+**Read `scanner-rules.md` before the run**: running it in the background,
+passing the `out=` path, reading its output without values, what each tool
+finds, the rules for each tool, what to do without bash, and which tools
+talk to the network.
 
-Note the printed `out=` path and write it literally into any later command;
-each tool call may start a new shell. **Never pass the path through a fixed
-file** such as `/tmp/out_path`: two reviews on one machine overwrite each
-other's, and one reads the other's scanner output — measured. Detail for a
-file worth a look, still without values:
-
-```bash
-out=<scratch dir>
-jq -c '.[] | select(.File == "<file>") | {RuleID, File, StartLine, Commit}' "$out/gl-git.json"
-jq -c 'walk(if type == "object" then del(.lines, .Code) else . end) | .results[]
-       | select(.path == "<file>") | {rule: .check_id, line: .start.line}' "$out/semgrep.json"
-```
-
-No bash shell: the script cannot run; see below.
-
-| Tool | Finds |
-|------|-------|
-| `trufflehog`, `gitleaks` | secrets in every commit (`git` mode) and in files not committed yet (`filesystem` / `dir` mode) |
-| `semgrep` | code patterns, many languages |
-| `osv-scanner` | known-vulnerable dependencies |
-| `trivy` | dependencies, IaC |
-| `checkov` | Terraform, Kubernetes, Dockerfile, CI |
-
-Rules for these runs:
+Two of those rules hold for the whole review, not only for the scanners:
 
 - **Never read a secret scanner's raw output.** `trufflehog` prints the secret
   itself in `Raw`; `gitleaks` does too unless `--redact` is given. The
@@ -475,66 +302,6 @@ Rules for these runs:
   a decision depends on a value (a placeholder or a real one?), test it in the
   shell without printing it:
   `case "$v" in '${'*|'<'*|''|changeme*) echo placeholder ;; *) echo "set, ${#v} chars" ;; esac`.
-- **No `jq`, no `trufflehog`.** Without `jq` there is no safe way to read
-  `trufflehog` output, so skip it and write "trufflehog skipped: jq not
-  installed" in the report. `gitleaks` with `--redact` is safe to read
-  directly: `Read` its JSON files.
-- **History and working tree are separate runs.** The `git` modes see commits
-  only; a key in an untracked or staged file is invisible to them. Run both
-  rows of each tool. History belongs to a repository, not to the target:
-  `scan.sh` scans the history of the repository holding the target, kept to
-  the target's paths when it is a subdirectory, and, when the target is a
-  directory holding several repositories, each one's history labelled with
-  its directory. Only a tree with no `.git` at all gets no history run —
-  `gitleaks git` there prints "no leaks found" with exit 0 after scanning 0
-  commits, which is not evidence of anything — and the summary says so.
-- **Read `semgrep` and `trivy` JSON without its source quotes.** Both copy the
-  matched source lines into their output (`extra.lines`, `Code`), and such a
-  line can hold a secret. Read them through
-  `jq -c 'walk(if type == "object" then del(.lines, .Code) else . end)'`,
-  which removes those fields wherever they are; without `jq`, skip both tools.
-- **Check the size before reading** (`wc -c`). Over ~20 KB, read the parts
-  that name a rule, a file and a line. `checkov` runs with
-  `-o cli --compact`: its JSON is about seven times larger for the same
-  findings.
-- `trivy` and `checkov` run without their secret scanners: secrets are the
-  job of the two tools above. `trivy` output would carry the values;
-  `checkov` only repeats their hits and takes longer.
-- **A non-zero exit means findings, not a failure.** `gitleaks` exits 1 when it
-  finds a leak. Run the commands one by one or joined with `;`, never with
-  `&&` or under `set -e`, and judge a run by its output file, not its status.
-- **An empty output file is not "nothing found" until its log says so.**
-  Read the tool's `.log` for `"level":"error"` or a usage message. A failed
-  run is named in "Tools run" as failed, and the secrets lines of the summary
-  say which tool actually covered history — "scanned by gitleaks only".
-- **A JWT hit is checked by its expiry.** Read only the payload's `exp` — the
-  token never reaches the screen:
-  `jq -c 'select(.DetectorName == "JWT") | {file: .SourceMetadata.Data[].file, line: .SourceMetadata.Data[].line, exp: (.Raw | split(".")[1] | gsub("-"; "+") | gsub("_"; "/") | @base64d | fromjson | .exp | todate)}' "$out/th-git.ndjson"`.
-  An expired token is dropped; the key that signed it is a finding of its own
-  if it is in the repository.
-- A host's own redaction hook may mask ordinary code in tool output. If a
-  decision depends on a masked line of code, read that line again from the
-  file — never a line of a configuration file (the rule above).
-
-**No bash, no scanners.** The commands above are bash. On Windows they run in
-Git Bash; where the assistant has only PowerShell, skip this step and write
-"Basic review: no scanners (no bash shell)" in the report summary, together
-with "Secrets in git history: NOT scanned".
-
-**The secret scanners matter most.** `trufflehog` and `gitleaks` are the only
-way the review sees git history: a key deleted three commits ago is invisible
-to reading the current files. When neither is installed, say so in the report
-summary — "Secrets in git history: NOT scanned" — and recommend installing
-them; never let an empty secrets section read as "no secrets".
-
-Three of these talk to the network. `semgrep` downloads its registry rules.
-`osv-scanner` runs offline against a database it downloads — about 200 MB
-per ecosystem the first time, into the user cache directory (`~/.cache/osv-scalibr` on Linux,
-`~/Library/Caches/osv-scalibr` on macOS), checked against the server's
-checksum on every run and downloaded again when it changed — so no package
-name or version leaves the machine; say so when the user asks why the first
-run is slow. `trufflehog` without `--no-verification` sends every key it finds to the
-provider's API to test it — ask the user before turning verification on.
 
 **A web search sends its query outside the machine**, in every step, and a
 sandbox does not stop it: the assistant's search runs on the provider's side.
@@ -544,11 +311,6 @@ method of that library, a CVE id. Never code from the repository, its paths,
 host names, organisation or project names, endpoint routes, configuration
 keys, or any value. "NLog LoggingConfigurationFileLoader nlog.config Linux case
 sensitive" is a query; a line from `Program.cs` is not.
-
-Each tool's flags change between versions; on an error, read its `--help`
-instead of guessing. A tool that is missing, or still fails after that, is
-skipped: the review goes on without it, and the report's "Tools run" line
-names only the tools that produced output.
 
 ### 4. Hunt for candidates
 
@@ -709,7 +471,7 @@ a different framework path) goes through Step 5 like any candidate.
 
 ### 7. Report
 
-Use the output format below, in the format, language and place chosen in
+Read `report-format.md` and use its output format, in the format, language and place chosen in
 Step 0. In diff mode, list "Outside the diff" last.
 
 Then delete the scratch directory from Step 3: `rm -r -- "<out>"`, with the
@@ -885,27 +647,8 @@ hardening, not Low findings: they are excluded above.
 
 Every line below is a **candidate** to trace, not a verdict.
 
-### Usually critical when the input is attacker-controlled
-```
-eval(user_input)           # any language
-exec(user_input)           # any language
-pickle.loads(user_data)    # Python
-yaml.load(user_data)       # Python (not safe_load)
-unserialize($user_data)    # PHP
-deserialize(user_data)     # Java ObjectInputStream
-shell=True + user_input    # Python subprocess
-child_process.exec(user)   # Node.js
-```
-
-### Usually high when the input is attacker-controlled
-```
-innerHTML = userInput              # DOM XSS
-dangerouslySetInnerHTML={user}     # React XSS
-v-html="userInput"                 # Vue XSS
-f"SELECT * FROM x WHERE {user}"    # SQL injection
-`SELECT * FROM x WHERE ${user}`    # SQL injection
-os.system(f"cmd {user_input}")     # command injection
-```
+The sinks that are usually Critical or High when the input is
+attacker-controlled are in `quick-patterns.md`; read it in Step 4.
 
 ### Secrets in code
 ```
@@ -960,136 +703,25 @@ random.random() for token            # FLAG: tokens need the secrets module
 
 ---
 
-## Posture score
+## Posture score and output format
 
-After the findings, compute a score `1-10` for the reviewed code or diff by
-this formula — do not adjust it by feel. The same findings always give the
-same score.
-
-1. Any **Critical** finding: the score is `1` when there are two or more of
-   them or one is a live production secret (in code or in git history),
-   otherwise `2`. Stop here.
-2. Otherwise: `10 − 4 × High − 1.5 × Medium − 0.5 × Low`, rounded down, and
-   never below `3`.
-
-| Findings | Score |
-|----------|-------|
-| none | 10 |
-| 1 Low | 9 |
-| 1 Medium, or 4 Low | 8 |
-| 2 Medium, or 1 Medium + 2 Low | 7 |
-| 1 High | 6 |
-| 3 Medium | 5 |
-| 1 High + 1 Medium | 4 |
-| 2 High or more | 3 |
-
-- Count a finding once, with its variants.
-- Needs-verification items and findings outside the diff do not count.
-
-The score is for triage at a glance. It is not CVSS.
-
----
-
-## Output format
-
-```markdown
-## Security review: [file, component or branch]
-
-> **This is an assessment by [model], not a final verdict.** Every finding must
-> be checked by a person against the code and the deployment before anything
-> is fixed, rotated, published or sent on. What this report does not mention
-> was not proven safe.
-
-### Summary
-- **Scope**: [files / diff base..HEAD / repository]
-- **Coverage**: [parts mode or a narrowed scope: modules reviewed, modules left out and why — omit for a full small review]
-- **Model**: [the exact session model id; whether it matches the validated `claude-opus-5-5` (if not, that the model is weaker); the refuters' id confirmed from their transcripts; and, if the session used more than one id, that it switched and which id the findings ran on — never "not certain" when a transcript can settle it]
-- **Findings**: X (Y Critical, Z High, ...)
-- **Posture score**: N/10
-- **Needs verification**: K
-- **Tools run**: [semgrep, gitleaks git+dir, trufflehog git+filesystem, ... / none installed; name any tool skipped and why]
-- **Secrets in git history**: [scanned by trufflehog / gitleaks — or "NOT scanned: neither trufflehog nor gitleaks is installed"]
-- **Secrets in uncommitted files**: [scanned — or "NOT scanned"]
-
-### Findings
-
-#### [VULN-001] [Vulnerability class] (Severity)
-- **Location**: `file.py:123`
-- **Class**: CWE-89, OWASP A05:2025 Injection
-- **Refutation score**: 9/10
-- **Found by**: [which review, or both — only in a merged report]
-- **Issue**: [what is wrong]
-- **Exploit scenario**: [who, which input, what happens]
-- **Evidence**:
-  ```python
-  [vulnerable code]
-  ```
-- **Fix**: [the change, with code]
-- **Variants**: `other.py:45`, `third.py:78` (or "none found")
-
-### Needs verification
-
-#### [VERIFY-001] [Potential issue]
-- **Location**: `file.py:456`
-- **Refutation score**: 6/10
-- **Question**: [what would settle it, and how to check]
-
-### Outside the diff
-- `old.py:12` — [one line] (diff mode only)
-
-### Dropped on exclusions
-- `file.js:40` — [class, one line] — [the exclusion: "Classes excluded outright" N, or the precedent] (dropped without a refuter, Step 5)
-
-### Unverified candidates
-- `file.java:88` — [class, one line: what an attacker would gain] (parts mode, past the refutation budget)
-
-### Not covered
-- [modules, sink classes or parts that were not reviewed, or were stopped
-  early, and why] (parts mode or a narrowed scope)
-
-### Not assessable from the repository
-- [what depends on configuration kept elsewhere — a security group created
-  outside, an IAM policy in another repository, a cloud setting — and the
-  question that would settle it]
-```
-
-No findings: write "No exploitable vulnerabilities found." and list what was
-reviewed and which tools ran, so the reader knows what the empty result covers.
-
-List under "Not assessable" what the verdict depends on but the repository does
-not contain. It is not a finding and does not count toward the score; it tells
-the reader where the review stopped.
-
-### Formats and language
-
-The template above is Markdown. For the other formats keep the same sections,
-in the same order, with the same fields:
-
-- **`txt`** — plain text, no Markdown markup: headings in capitals with a line
-  of `=` under them, fields as `Location: …`, code indented by four spaces,
-  lines up to 80 characters.
-- **`html`** — one self-contained file: inline `<style>`, no JavaScript, no
-  external fonts, images or scripts, so it opens offline and can be mailed.
-  Escape every quoted piece of code (`&lt;`, `&gt;`, `&amp;`); a finding that
-  quotes an XSS payload must not execute in the report. Severity may be
-  coloured; the text must still say it.
-
-**Language.** Headings, field names and prose follow the chosen language.
-Never translate what the reader must match exactly: paths, `file:line`, code,
-commands, CWE and OWASP identifiers, commit hashes, tool names and their
-messages. The labels VULN-001, VERIFY-001 stay as they are.
-
-**No secret values in any format.** A report names where a credential is —
-file, line, commit, detector — never its value, not even part of it.
-
-**The assessment notice opens every report, in every format and language**,
-right under the title: a report travels without the README that explains it.
-In `txt` it is a paragraph under the title; in `html` a box above the
-summary. Translate it into the report's language; never drop or shorten it.
+Both are in `report-format.md`: the score formula and its table, the report
+template with every section, the `txt` and `html` rules and the report
+language. Read it before Step 7.
 
 ---
 
 ## Reference files
+
+### Method (`references/`)
+
+| File | Covers |
+|------|--------|
+| `model-check.md` | Which model ran the review: the transcript checks for Claude Code and Codex |
+| `modes.md` | Scope above 500 files, diff mode, parts mode, merging two reports |
+| `scanner-rules.md` | Running the scanners and reading their output without secret values |
+| `report-format.md` | Posture score, report template, `txt`/`html`, report language, report file name |
+| `quick-patterns.md` | Sinks that are usually Critical or High when the input is attacker-controlled |
 
 ### Core vulnerabilities (`references/`)
 
