@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.11.2 — 2026-12-23
+
+- **Every `rg` in a review now needs a path.** The agents sometimes ran `rg`
+  without a path. In Claude Code the shell's stdin is a socket, so `rg` read
+  it instead of the directory and waited until it was killed. In one review of
+  147 C# files, about 56 of 996 `rg` calls had no path, and some of them hung
+  for more than 10 minutes. Step 5 now requires a path in every `rg` call. The
+  rule is inside the text every refuter gets, and the hunt briefs must repeat
+  it.
+- **Measured on Opus 5.6 and GPT-6.2 Sol.** On an API where five known
+  vulnerabilities remained, Opus 5.6 found all five and GPT-6.2 Sol found four.
+  Step 0 now names both as tested models, next to Opus 5.5. The README and the
+  cost note for large repositories say that Opus 5.6 takes longer and costs
+  more: USD 77 for 147 C# files.
+
 ## 1.11.1 — 2026-12-23
 
 - **A newer model is no longer called weaker.** Step 0 told the reader that any

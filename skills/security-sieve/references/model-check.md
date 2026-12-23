@@ -15,8 +15,8 @@ about the fallback mentions it in its own messages, and a bare-word count read
 24 where one event had fired. More than one id means part of the work ran on
 each; the report's Model
 field says so and names which id the findings and the refuters actually ran
-on. The operator can edit the flagged turn and retry on Opus 5.5, or accept
-the weaker model — either way the report records the fallback. Cannot read the
+on. The operator can edit the flagged turn and retry on the model the
+review started on, or accept the weaker one — either way the report records the fallback. Cannot read the
 transcript — say which id the system prompt reports now and that an earlier
 part may have run on another; never write "not certain" when a transcript
 could have settled it.

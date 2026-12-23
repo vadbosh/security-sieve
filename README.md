@@ -13,6 +13,17 @@
 > | GPT-6 | 5 of 7 — not the same 5 |
 > | GPT-5, GPT-5.6 | 2–3 of 7; every bug where one customer reads or changes another's data was missed |
 >
+> The newer models reviewed the same API on 2026-12-23, 70 commits later. Two
+> of the seven vulnerabilities had been fixed in the code by then, five
+> remained. One run per model, reasoning effort `high`:
+>
+> | Model | Found of the 5 | Findings in the report | Time and cost |
+> |---|---|---|---|
+> | Claude Opus 5.6 | 5 | 32, and 20 more to verify | 50 minutes, USD 77 |
+> | GPT-6.2 Sol in Codex | 4; missed a private key in git history | 9, and 3 more to verify | 16 minutes, cost not measured |
+>
+> No person has checked the findings outside the five.
+>
 > 🔴 **Run it on the strongest model you have, and at its highest reasoning
 > level.** For anything that matters, run it on two different strong models
 > and merge the reports. An empty report from a weaker model does not mean
@@ -27,6 +38,7 @@
 > [!WARNING]
 > ### 🟠 THE MODEL CAN CHANGE HALFWAY THROUGH A REVIEW
 >
+> This was seen on Opus 5.5; one full review on Opus 5.6 ran without it.
 > Opus 5.5's safeguards may flag a review as cybersecurity work. The model
 > provider (Anthropic) then switches the session to Opus 4.8, a weaker model,
 > on the fly, while the chat still says "Opus". This is the provider's
@@ -42,7 +54,9 @@
 > [!NOTE]
 > 🔵 **A large repository costs time and money, and a single pass does not read
 > all of it.** On Claude Opus, 144 C# files took 8 minutes; 3888 Java files
-> took 27 minutes and USD 42, and the search looked at about one file in
+> took 27 minutes and USD 42. Opus 5.6 is slower and costs more, because it
+> checks more suspicions: 147 C# files took 50 minutes and USD 77. In the run
+> on 3888 files, the search looked at about one file in
 > nine, chosen by the model. Above 500 source files the skill says this
 > before it starts. It offers to narrow the scope: selected modules, the
 > branch's changes, or the repository in parts. In parts, every module gets

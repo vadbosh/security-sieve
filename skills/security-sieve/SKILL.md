@@ -1,7 +1,7 @@
 ---
 name: security-sieve
 description: Security review that reports only exploitable findings — every candidate goes through a separate refutation pass before it is reported. Covers code, a diff or a branch, threat models and CVE triage, infrastructure (Docker, Kubernetes and Helm, Terraform, CI/CD pipelines, cloud IAM) and code that drives AI agents (tools, MCP servers, skills, hooks). Use when asked to "security review", "find vulnerabilities", "audit security", "review this branch/PR for security", "threat model", "is this CVE exploitable", "audit IAM", "review this MCP server".
-version: "1.11.1"
+version: "1.11.2"
 allowed-tools: Read Grep Glob Bash Agent
 license: LICENSE
 ---
@@ -60,21 +60,21 @@ Before flagging anything, learn from the codebase:
 First say in the chat which model runs the review — the **exact model id**,
 not the marketing name. Your system prompt states it ("The exact model ID
 is …"); use that string, for example `claude-opus-5-5`, never "Opus" or "5.5"
-on its own. The display name and the id have drifted apart, and a weaker model
-can carry a higher-sounding name — so the id is the only thing that settles it.
+on its own: a weaker model can carry a higher-sounding name, only the id
+settles it.
 One plain sentence in the language of the session, written for someone who has
 not read this skill: no terms from it (refutation, candidate, findings), no
 shorthand, even where the session asks for terse replies.
 
-The method was validated on `claude-opus-5-5` — the README measurements. In
-English:
+The method was tested on `claude-opus-5-6`, `claude-opus-5-5` and
+`gpt-6.2-sol` — the README measurements. In English:
 
-- id is `claude-opus-5-5`: "The review runs on Claude Opus 5.5, the model the
-  method was tested on."
-- any other id: "The review runs on <exact id>. The method was tested on
-  `claude-opus-5-5`, not on this model." If the model is older than Opus 5.5
-  or from a lower tier, add: "It is weaker; for an important review switch to
-  Opus 5.5 and run it again." **Say this as the first line of the review**, and
+- one of these ids: "The review runs on <exact id>, a model the method was
+  tested on."
+- any other id: "The review runs on <exact id>. The method was not tested on
+  this model." If the model is older than Opus 5.5 or from a lower tier, add:
+  "It is weaker; for an important review switch to Opus 5.6 and run it
+  again." **Say this as the first line of the review**, and
   carry it into the report's Model field — a model the method was not tested
   on is a caveat on every finding, so it cannot be left to a footnote.
 
@@ -359,9 +359,8 @@ This is the step that makes the report trustworthy. Each candidate is checked
   In Claude Code give each one `model` set to the session's own model
   (`"opus"` in an Opus session). Without it a configured default —
   `CLAUDE_CODE_SUBAGENT_MODEL` — silently runs every refuter on another
-  model: measured, a whole review's refuters ran on Sonnet while the session
-  ran on Opus, and Sonnet's safeguards stopped one of them halfway. Setting
-  `model` closes that trap but does not prove it held: after the refuters
+  model: in one Opus review they all ran on Sonnet, whose safeguards stopped
+  one halfway. Setting `model` does not prove it held: after the refuters
   finish, read each one's id from its transcript — the spawn result names the
   output file, and `rg -o '"model":"claude-[^"]*"' "<file>" | sort -u` prints
   it — and record in the report that the refuters' id was **confirmed from
@@ -422,6 +421,9 @@ those facts, and write in the finding that the verdict came from the narrow
 re-run. Stopped a second time: the candidate goes under "Needs
 verification", with "check stopped by the provider's safety system" as the
 reason — never confirmed on your own reading alone.
+
+**Every `rg` gets a path** (`rg -n X .`), in the hunt too — say so in each
+brief. Without one it can wait on stdin and hang until it is killed.
 
 A refuter that searches the web names only public things in the query — a
 library, a version, an API, a CVE id — never code, paths, hosts, routes,

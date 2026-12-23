@@ -61,7 +61,7 @@ refutation ran on Sonnet while the review ran on Opus. The model can also
 change a second way: Opus 5.5's safeguards sometimes flag a review as cyber
 work, and the harness falls back to a weaker Opus partway through. The skill
 records the exact model id and confirms the refuters' id from their
-transcripts. When the model is weaker than the one the method was validated
+transcripts. When the model is weaker than the ones the method was tested
 on, or changed mid-run, it warns in the first line of the review and in the
 report.
 
