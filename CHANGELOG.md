@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.11.1 — 2026-12-23
+
+- **A newer model is no longer called weaker.** Step 0 told the reader that any
+  model other than `claude-opus-5-5` "is weaker" and to switch to Opus 5.5. On
+  `claude-opus-5-6` that was false, and it was the first line of the review.
+  Now every other model gets "the method was not tested on this model"; the
+  advice to switch stays for a model older than Opus 5.5 or from a lower tier.
+  The Model field of the report follows the same rule.
+
 ## 1.11.0 — 2026-11-24
 
 - **SKILL.md fits the read limits of Codex and Opencode.** It was 58,824

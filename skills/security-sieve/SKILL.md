@@ -1,7 +1,7 @@
 ---
 name: security-sieve
 description: Security review that reports only exploitable findings — every candidate goes through a separate refutation pass before it is reported. Covers code, a diff or a branch, threat models and CVE triage, infrastructure (Docker, Kubernetes and Helm, Terraform, CI/CD pipelines, cloud IAM) and code that drives AI agents (tools, MCP servers, skills, hooks). Use when asked to "security review", "find vulnerabilities", "audit security", "review this branch/PR for security", "threat model", "is this CVE exploitable", "audit IAM", "review this MCP server".
-version: "1.11.0"
+version: "1.11.1"
 allowed-tools: Read Grep Glob Bash Agent
 license: LICENSE
 ---
@@ -72,11 +72,11 @@ English:
 - id is `claude-opus-5-5`: "The review runs on Claude Opus 5.5, the model the
   method was tested on."
 - any other id: "The review runs on <exact id>. The method was tested on
-  `claude-opus-5-5`, not on this model, which is weaker; for an important
-  review switch to Opus 5.5 and run it again." **Say this as the first line of
-  the review**, and carry it into the report's Model field — a model weaker
-  than the validated one is a caveat on every finding, so it cannot be left to
-  a footnote.
+  `claude-opus-5-5`, not on this model." If the model is older than Opus 5.5
+  or from a lower tier, add: "It is weaker; for an important review switch to
+  Opus 5.5 and run it again." **Say this as the first line of the review**, and
+  carry it into the report's Model field — a model the method was not tested
+  on is a caveat on every finding, so it cannot be left to a footnote.
 
 State the facts; do not rate yourself. The measurements behind this are in
 the README, not in the chat.

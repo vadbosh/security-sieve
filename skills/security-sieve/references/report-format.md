@@ -49,7 +49,7 @@ The score is for triage at a glance. It is not CVSS.
 ### Summary
 - **Scope**: [files / diff base..HEAD / repository]
 - **Coverage**: [parts mode or a narrowed scope: modules reviewed, modules left out and why — omit for a full small review]
-- **Model**: [the exact session model id; whether it matches the validated `claude-opus-5-5` (if not, that the model is weaker); the refuters' id confirmed from their transcripts; and, if the session used more than one id, that it switched and which id the findings ran on — never "not certain" when a transcript can settle it]
+- **Model**: [the exact session model id; whether it matches the validated `claude-opus-5-5` (if not, that the method was not tested on this model, and that it is weaker only when it is older than Opus 5.5 or from a lower tier); the refuters' id confirmed from their transcripts; and, if the session used more than one id, that it switched and which id the findings ran on — never "not certain" when a transcript can settle it]
 - **Findings**: X (Y Critical, Z High, ...)
 - **Posture score**: N/10
 - **Needs verification**: K
