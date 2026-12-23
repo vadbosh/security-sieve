@@ -14,6 +14,9 @@
   Step 0 now names both as tested models, next to Opus 5.5. The README and the
   cost note for large repositories say that Opus 5.6 takes longer and costs
   more: USD 77 for 147 C# files.
+- **The cost is named from 51 source files, not from 501.** That review started
+  with no word about its price, because the note was printed only above 500
+  files.
 
 ## 1.11.1 — 2026-12-23
 

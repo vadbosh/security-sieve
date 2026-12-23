@@ -192,8 +192,8 @@ list, and you answer with three digits, or four with the scope:
 
 The scope question comes only for a large repository. `scripts/modules.sh`
 counts the source files, without tests and vendored code, and splits them into
-modules of at most 500 files. Above 500 the skill first says what a review of
-that size cost when it was measured, then lists the modules. For important
+modules of at most 500 files. Above 50 the skill first says what a review
+cost when it was measured. Above 500 it also lists the modules. For important
 code it advises two separate reviews, one pass and in parts, and a merge of
 their reports: each found holes the other missed.
 

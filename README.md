@@ -56,19 +56,19 @@
 > all of it.** On Claude Opus, 144 C# files took 8 minutes; 3888 Java files
 > took 27 minutes and USD 42. Opus 5.6 is slower and costs more, because it
 > checks more suspicions: 147 C# files took 50 minutes and USD 77. In the run
-> on 3888 files, the search looked at about one file in
-> nine, chosen by the model. Above 500 source files the skill says this
-> before it starts. It offers to narrow the scope: selected modules, the
+> on 3888 files, the search looked at about one file in nine, chosen by the
+> model. Above 50 source files the skill says what a review cost before it
+> starts. Above 500 it also offers to narrow the scope: selected modules, the
 > branch's changes, or the repository in parts. In parts, every module gets
 > its own pass. A shared map and a pass over the module borders keep the
-> connections between modules in view. A module reviewed on its own would
-> miss them. On the same 3888 files the parts run took 33 minutes and USD 57.
-> It confirmed 16 vulnerabilities and listed what it did not reach; the
-> single pass confirmed 17. Each found what the other missed: the single
-> pass a remote code execution, the parts run seven holes in business logic.
-> For important code, run both as two separate reviews and ask to merge the
-> two reports. One run doing both cost USD 80 and confirmed only 6: two
-> searches found more than one session could check.
+> connections between modules in view. A module reviewed on its own would miss
+> them. On the same 3888 files the parts run took 33 minutes and USD 57. It
+> confirmed 16 vulnerabilities and listed what it did not reach; the single
+> pass confirmed 17. Each found what the other missed: the single pass a
+> remote code execution, the parts run seven holes in business logic. For
+> important code, run both as two separate reviews and ask to merge the two
+> reports. One run doing both cost USD 80 and confirmed only 6: two searches
+> found more than one session could check.
 
 A security-review skill for Claude Code, Codex and Opencode that **reports only
 vulnerabilities an attacker can exploit**.

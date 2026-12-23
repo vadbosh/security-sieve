@@ -51,7 +51,9 @@ cd "$repo" || { echo "modules.sh: cannot enter $repo" >&2; exit 2; }
     }' | { read -r first; echo "$first"; sort -rn; } > "${TMPDIR:-/tmp}/modules.$$"
 
 # Above the limit the person decides the scope, and needs the measured cost
-# to decide it. Printed here, not left to the model: two Codex runs out of
+# to decide it. Below it there is no scope to choose, but a review can still be
+# expensive: 147 files cost USD 77 on Opus 5.6 and nobody was told before
+# it started (2026-12-23). So from 51 files the cost is printed too. Printed here, not left to the model: two Codex runs out of
 # three dropped it from the question and kept only the file count.
 n="$(sed -n '1s/^files=//p' "${TMPDIR:-/tmp}/modules.$$")"
 if [ "${n:-0}" -gt "$limit" ]; then
@@ -61,6 +63,12 @@ say-to-user: 8 minutes, and 147 took 50 minutes and USD 77 on the more thorough
 say-to-user: Opus 5.6; 3888 Java files took 27 minutes and USD 42 in one pass, which looked
 say-to-user: at about one file in nine, and 33 minutes and USD 57 in parts. Narrowing the
 say-to-user: scope is cheaper and says what was covered.
+EOF
+elif [ "${n:-0}" -gt 50 ]; then
+    cat <<EOF
+say-to-user: $n source files. Measured at high effort: 147 C# files took
+say-to-user: 50 minutes and USD 77 on Claude Opus 5.6, and 16 minutes on GPT-6.2 Sol in
+say-to-user: Codex, which found less. The more places look suspicious, the longer it takes.
 EOF
 fi
 cat "${TMPDIR:-/tmp}/modules.$$"

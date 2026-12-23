@@ -116,11 +116,11 @@ of at most 500 files, split down the directory tree until none is larger:
 bash "<skill-dir>/scripts/modules.sh" "<repo-dir>"
 ```
 
-**Above 500**, the dialog below gets a fourth question, scope, and the
-script prints `say-to-user:` lines first: what a review of this size cost
-when it was measured. Say all of them, in the session's
+**Above 50** the script prints `say-to-user:` lines first: what a review of
+this size cost when it was measured. Say all of them, in the session's
 language, before the questions — not only the file count: two Codex runs out
 of three cut the text to that and left the reader nothing to decide by.
+**Above 500** the dialog below also gets a fourth question, scope.
 
 The scope options, the advice for important code and how to list the
 modules are in `modes.md`. Read its first section before asking.
